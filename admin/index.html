@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Proxy - 管理后台</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root { --primary: #667eea; --bg: #f0f2f5; --card-bg: white; --text: #1a1a2e; --text-secondary: #666; --border: #e1e4e8; --green: #27ae60; --red: #e74c3c; --orange: #f39c12; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+.header { background: white; border-bottom: 1px solid var(--border); padding: 0 32px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.logo { font-size: 18px; font-weight: 700; color: var(--primary); }
+.logo span { font-size: 12px; color: #aaa; font-weight: 400; margin-left: 8px; }
+.header-right { display: flex; align-items: center; gap: 16px; }
+.user-info { font-size: 14px; color: var(--text-secondary); }
+.user-info b { color: var(--text); }
+.btn { padding: 7px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px; }
+.btn:hover { opacity: 0.85; }
+.btn-outline { background: white; border: 1px solid var(--border); color: var(--text); }
+.btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+.btn-success { background: var(--green); color: white; }
+.btn-danger { background: var(--red); color: white; }
+.btn-warning { background: var(--orange); color: white; }
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+.container { max-width: 1080px; margin: 32px auto; padding: 0 24px; }
+.card { background: var(--card-bg); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 24px 28px; margin-bottom: 20px; }
+.card-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.card-title .tag { font-size: 11px; background: #e8f0fe; color: #4285f4; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stat { background: linear-gradient(135deg, rgba(102,126,234,0.07), rgba(118,75,162,0.07)); border-radius: 12px; padding: 18px; text-align: center; }
+.stat-val { font-size: 26px; font-weight: 800; color: var(--primary); }
+.stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+.form-group .hint { font-size: 11px; color: #aaa; font-weight: 400; margin-left: 6px; }
+input, select, textarea { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; width: 100%; box-sizing: border-box; font-family: inherit; }
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+.hidden { display: none !important; }
+.key-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0; gap: 12px; }
+.key-row:last-child { border-bottom: none; }
+.key-info { flex: 1; min-width: 0; }
+.key-prefix { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; color: var(--text); word-break: break-all; }
+.key-meta { font-size: 11px; color: #aaa; margin-top: 3px; }
+.key-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.search-box { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+.search-box input { max-width: 300px; }
+.tab-bar { display: flex; gap: 0; margin-bottom: 18px; border-bottom: 2px solid var(--border); flex-wrap: wrap; }
+.tab-btn { padding: 9px 18px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-btn:hover { color: var(--primary); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 10px 12px; font-size: 12px; font-weight: 600; color: var(--text-secondary); border-bottom: 2px solid var(--border); }
+td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+tr:hover { background: #f8f9fa; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.badge-green { background: #e8f5e9; color: #2e7d32; }
+.badge-red { background: #ffebee; color: #c62828; }
+.badge-gray { background: #f5f5f5; color: #666; }
+.badge-orange { background: #fff3e0; color: #e65100; }
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 1000; display: none; align-items: center; justify-content: center; }
+.modal-overlay.active { display: flex; }
+.modal { background: white; border-radius: 14px; padding: 28px; max-width: 520px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-title { font-size: 16px; font-weight: 700; margin-bottom: 18px; }
+.form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 500; z-index: 2000; animation: slideIn 0.2s ease; }
+.toast-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+.toast-error { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 14px; }
+pre { background: #f5f5f5; padding: 8px; border-radius: 6px; font-size: 11px; max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+.upstream-card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+.upstream-card.active-upstream { border-color: var(--green); background: linear-gradient(135deg, rgba(39,174,96,0.03), rgba(39,174,96,0.08)); }
+.upstream-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.upstream-name { font-size: 15px; font-weight: 700; }
+@media (max-width: 700px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .header { padding: 0 16px; }
+  .container { padding: 0 12px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">AI Proxy <span>管理后台</span></div>
+  <div class="header-right">
+    <div class="user-info">👤 <b id="currentUser">未登录</b></div>
+    <button class="btn btn-outline btn-sm" onclick="logout()">退出登录</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- 登录页 -->
+  <div id="loginPage" class="card" style="max-width:400px;margin:80px auto;">
+    <div class="card-title">🔐 管理员登录</div>
+    <div class="form-group">
+      <label>邮箱</label>
+      <input type="email" id="loginEmail" value="admin@jofa.cc" placeholder="admin@jofa.cc">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="loginPassword" placeholder="请输入密码" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="doLogin()">登录</button>
+  </div>
+
+  <!-- 主内容 -->
+  <div id="mainContent" class="hidden">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('overview')">📊 总览</button>
+      <button class="tab-btn" onclick="showTab('upstream')">☁️ 上游配置</button>
+      <button class="tab-btn" onclick="showTab('keys')">🔑 Key管理</button>
+      <button class="tab-btn" onclick="showTab('logs')">📋 日志</button>
+      <button class="tab-btn" onclick="showTab('test')">🧪 API测试</button>
+    </div>
+
+    <!-- 总览 -->
+    <div id="tab-overview" class="tab-content active">
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-val" id="statKeys">-</div><div class="stat-label">客户Key</div></div>
+        <div class="stat"><div class="stat-val" id="statUpstreams">-</div><div class="stat-label">上游配置</div></div>
+        <div class="stat"><div class="stat-val" id="statLogs">-</div><div class="stat-label">总请求</div></div>
+        <div class="stat"><div class="stat-val" id="statCost">¥0</div><div class="stat-label">总费用</div></div>
+      </div>
+    </div>
+
+    <!-- 上游配置 -->
+    <div id="tab-upstream" class="tab-content">
+      <div class="card" style="padding:20px;">
+        <div class="card-title">☁️ 上游配置 <span class="tag">支持LKEAP/Ollama/其他</span>
+          <button class="btn btn-primary btn-sm" onclick="openUpstreamModal()" style="margin-left:auto;">+ 新增上游</button>
+        </div>
+        <div id="upstreamList"><div style="text-align:center;color:#999;padding:20px;">加载中...</div></div>
+      </div>
+    </div>
+
+    <!-- Key管理 -->
+    <div id="tab-keys" class="tab-content">
+      <div class="search-box">
+        <input type="text" id="keySearch" placeholder="搜索客户名..." oninput="loadKeys()">
+        <button class="btn btn-primary btn-sm" onclick="openKeyModal()">+ 新建Key</button>
+      </div>
+      <div class="card" style="padding:16px 20px;">
+        <div id="keysList"><div style="text-align:center;color:#999;padding:20px;">加载中...</div></div>
+      </div>
+    </div>
+
+    <!-- 日志 -->
+    <div id="tab-logs" class="tab-content">
+      <div class="card" style="padding:16px 20px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <input type="text" id="logKeyName" placeholder="客户名" style="max-width:140px;">
+          <input type="text" id="logModel" placeholder="模型" style="max-width:140px;">
+          <input type="date" id="logStart">
+          <input type="date" id="logEnd">
+          <button class="btn btn-primary btn-sm" onclick="loadLogs()">搜索</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>ID</th><th>客户名</th><th>模型</th><th>输入Token</th><th>输出Token</th><th>费用</th><th>请求内容</th><th>响应内容</th><th>时间</th></tr></thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- API测试 -->
+    <div id="tab-test" class="tab-content">
+      <!-- 上游测试 -->
+      <div class="card" style="padding:20px;margin-bottom:16px;">
+        <div class="card-title">☁️ 上游Key测试 <span class="tag">测试上游API连通性</span></div>
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div style="flex:1;min-width:180px;">
+            <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">选择上游</label>
+            <select id="testUpstreamSelect" style="padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;width:100%;" onchange="onUpstreamSelectChange()"></select>
+          </div>
+          <div style="min-width:180px;">
+            <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">模型</label>
+            <select id="testUpstreamModel" style="padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;width:100%;"></select>
+          </div>
+          <button class="btn btn-primary" id="btnTestUpstream" onclick="runUpstreamTest()">🧪 测试</button>
+        </div>
+        <div style="margin-top:12px;">
+          <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">发送内容</label>
+          <textarea id="testUpstreamPrompt" rows="3" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:13px;resize:vertical;" placeholder="输入测试内容...">你好</textarea>
+        </div>
+        <div id="upstreamTestResult" style="margin-top:12px;display:none;">
+          <pre id="upstreamTestContent" style="max-height:400px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;"></pre>
+        </div>
+      </div>
+
+      <!-- 客户Key测试 -->
+      <div class="card" style="padding:20px;">
+        <div class="card-title">🔑 客户Key测试 <span class="tag">测试客户Key能否正常调用</span></div>
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div style="flex:1;min-width:180px;">
+            <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">选择客户Key</label>
+            <select id="testCustomerKeySelect" style="padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;width:100%;"></select>
+          </div>
+          <div style="min-width:180px;">
+            <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">模型</label>
+            <select id="testCustomerModel" style="padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;width:100%;"></select>
+          </div>
+          <button class="btn btn-primary" id="btnTestCustomer" onclick="runCustomerTest()">🧪 测试</button>
+        </div>
+        <div style="margin-top:12px;">
+          <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">发送内容</label>
+          <textarea id="testCustomerPrompt" rows="3" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:13px;resize:vertical;" placeholder="输入测试内容...">你好</textarea>
+        </div>
+        <div id="customerTestResult" style="margin-top:12px;display:none;">
+          <pre id="customerTestContent" style="max-height:400px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 上游配置弹窗 -->
+<div class="modal-overlay" id="upstreamModal">
+  <div class="modal">
+    <div class="modal-title" id="upstreamModalTitle">新增上游配置</div>
+    <input type="hidden" id="upstreamEditId">
+    <div class="form-group">
+      <label>名称 <span class="hint">如：LKEAP主线路、Ollama本地</span></label>
+      <input type="text" id="upstreamName" placeholder="LKEAP主线路">
+    </div>
+    <div class="form-group">
+      <label>Base URL</label>
+      <input type="text" id="upstreamBaseUrl" placeholder="https://api.lkeap.cloud.tencent.com/plan/v3" style="font-family:monospace;font-size:12px;">
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="text" id="upstreamApiKey" placeholder="sk-... 或 Basic Auth token" style="font-family:monospace;font-size:12px;">
+    </div>
+    <div class="form-group">
+      <label>认证方式</label>
+      <select id="upstreamAuthType" style="padding:9px 12px;border:1px solid #e1e4e8;border-radius:8px;font-size:13px;width:100%;">
+        <option value="bearer">Bearer Token（如LKEAP）</option>
+        <option value="basic">Basic Auth（如Ollama+Nginx）</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>绑定模型 <span class="hint">留空=所有，多个用逗号分隔</span></label>
+      <input type="text" id="upstreamModels" placeholder="hy3-preview-2025-05, claude-sonnet-4-20250501">
+    </div>
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="upstreamActive" checked style="width:auto;"> 启用
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeUpstreamModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveUpstream()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Key弹窗 -->
+<div class="modal-overlay" id="keyModal">
+  <div class="modal">
+    <div class="modal-title">新建客户Key</div>
+    <div class="form-group">
+      <label>客户名称 <span class="hint">系统内唯一</span></label>
+      <input type="text" id="keyName" placeholder="如：张三、公司A">
+    </div>
+    <div class="form-group">
+      <label>有效期天数 <span class="hint">留空=永不过期</span></label>
+      <input type="number" id="keyExpires" placeholder="30" min="1">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeKeyModal()">取消</button>
+      <button class="btn btn-primary" onclick="createKey()">创建</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== 全局数据 ==========
+let upstreamData = [];
+let customerKeyData = [];
+
+// ========== 工具函数 ==========
+function getToken() { return localStorage.getItem('token'); }
+function headers() {
+  const t = getToken();
+  return t ? { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+}
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toast(msg, duration) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (msg.includes('失败') || msg.includes('错误') || msg.includes('❌') ? 'toast-error' : 'toast-success');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), duration || 2500);
+}
+
+// ========== 登录/登出 ==========
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!email || !password) { toast('请输入邮箱和密码'); return; }
+  try {
+    const r = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    const d = await r.json();
+    if (r.ok && d.access_token) {
+      localStorage.setItem('token', d.access_token);
+      document.getElementById('currentUser').textContent = email;
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('mainContent').classList.remove('hidden');
+      loadPage();
+    } else { toast('登录失败: ' + (d.detail || ''), 3000); }
+  } catch(e) { toast('登录失败: ' + e.message, 3000); }
+}
+function logout() { localStorage.removeItem('token'); location.reload(); }
+
+// ========== 标签切换 ==========
+function showTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  location.hash = tab;
+  loadPage();
+}
+
+function restoreTab() {
+  const hash = location.hash.replace('#', '');
+  if (!hash) return;
+  const tabs = { 'overview': '总览', 'upstream': '上游', 'keys': 'Key', 'logs': '日志', 'test': '测试' };
+  if (tabs[hash]) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => { if (b.textContent.includes(tabs[hash])) b.classList.add('active'); });
+    document.getElementById('tab-' + hash).classList.add('active');
+  }
+}
+
+function loadPage() {
+  if (!getToken()) return;
+  const btn = document.querySelector('.tab-btn.active');
+  if (!btn) { loadStats(); return; }
+  const t = btn.textContent;
+  if (t.includes('总览')) loadStats();
+  else if (t.includes('上游')) loadUpstreams();
+  else if (t.includes('Key')) loadKeys();
+  else if (t.includes('日志')) loadLogs();
+  else if (t.includes('测试')) initTestTab();
+}
+
+// ========== 总览 ==========
+async function loadStats() {
+  try {
+    const r = await fetch('/admin/stats', { headers: headers() });
+    if (!r.ok) return;
+    const d = await r.json();
+    document.getElementById('statKeys').textContent = d.active_customer_keys || 0;
+    document.getElementById('statUpstreams').textContent = d.active_upstream_keys || 0;
+    document.getElementById('statLogs').textContent = d.total_logs || 0;
+    document.getElementById('statCost').textContent = '¥' + (d.total_cost || 0).toFixed(4);
+  } catch(e) {}
+}
+
+// ========== 上游配置 ==========
+async function loadUpstreams() {
+  try {
+    const r = await fetch('/admin/upstream-keys', { headers: headers() });
+    if (!r.ok) { document.getElementById('upstreamList').innerHTML = '<div style="color:red;padding:20px;">加载失败</div>'; return; }
+    upstreamData = await r.json();
+    const list = document.getElementById('upstreamList');
+    if (!upstreamData.length) { list.innerHTML = '<div style="text-align:center;color:#999;padding:30px;">暂无上游配置</div>'; return; }
+    list.innerHTML = upstreamData.map(u => {
+      const cardClass = u.active ? 'upstream-card active-upstream' : 'upstream-card';
+      return `<div class="${cardClass}">
+        <div class="upstream-header">
+          <div class="upstream-name">${escapeHtml(u.name || '未命名')} ${u.active ? '<span class="badge badge-green">启用</span>' : '<span class="badge badge-gray">禁用</span>'}</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-outline" onclick="editUpstream(${u.id})">编辑</button>
+            <button class="btn btn-sm btn-warning" onclick="testUpstreamById(${u.id})">测试</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteUpstream(${u.id})">删除</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#333;font-family:monospace;margin:4px 0;">Base URL: ${escapeHtml(u.base_url || '-')}</div>
+        <div style="font-size:12px;color:#333;font-family:monospace;">API Key: ${escapeHtml(u.api_key || '-')}</div>
+        <div style="font-size:11px;color:#666;margin-top:4px;">认证: <span class="badge badge-${u.auth_type === 'basic' ? 'orange' : 'green'}">${u.auth_type === 'basic' ? 'Basic Auth' : 'Bearer'}</span> | 模型: ${u.models ? escapeHtml(u.models) : '<span style="color:#999;">所有模型</span>'}</div>
+      </div>`;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+function openUpstreamModal(data) {
+  document.getElementById('upstreamModalTitle').textContent = data ? '编辑上游配置' : '新增上游配置';
+  document.getElementById('upstreamEditId').value = data ? data.id : '';
+  document.getElementById('upstreamName').value = data ? (data.name || '') : '';
+  document.getElementById('upstreamBaseUrl').value = data ? (data.base_url || '') : '';
+  document.getElementById('upstreamApiKey').value = data ? (data.api_key || '') : '';
+  document.getElementById('upstreamAuthType').value = data ? (data.auth_type || 'bearer') : 'bearer';
+  document.getElementById('upstreamModels').value = data ? (data.models || '') : '';
+  document.getElementById('upstreamActive').checked = data ? data.active : true;
+  document.getElementById('upstreamModal').classList.add('active');
+}
+function closeUpstreamModal() { document.getElementById('upstreamModal').classList.remove('active'); }
+
+function editUpstream(id) {
+  const u = upstreamData.find(x => x.id === id);
+  if (u) openUpstreamModal(u);
+}
+
+async function saveUpstream() {
+  const id = document.getElementById('upstreamEditId').value;
+  const body = {
+    name: document.getElementById('upstreamName').value.trim(),
+    base_url: document.getElementById('upstreamBaseUrl').value.trim(),
+    api_key: document.getElementById('upstreamApiKey').value.trim(),
+    auth_type: document.getElementById('upstreamAuthType').value,
+    models: document.getElementById('upstreamModels').value.trim(),
+    active: document.getElementById('upstreamActive').checked
+  };
+  if (!body.name || !body.base_url || !body.api_key) { toast('请填写完整'); return; }
+  try {
+    const url = id ? '/admin/upstream-keys/' + id : '/admin/upstream-keys';
+    const method = id ? 'PUT' : 'POST';
+    const r = await fetch(url, { method, headers: headers(), body: JSON.stringify(body) });
+    if (r.ok) { toast(id ? '已更新' : '已创建'); closeUpstreamModal(); loadUpstreams(); }
+    else { const d = await r.json(); toast('失败: ' + (d.detail || ''), 3000); }
+  } catch(e) { toast('失败: ' + e.message, 3000); }
+}
+
+async function testUpstreamById(id) {
+  toast('正在测试...');
+  try {
+    const r = await fetch('/admin/upstream-keys/' + id + '/test', { method: 'POST', headers: headers(), body: JSON.stringify({}) });
+    const d = await r.json();
+    if (d.success) { toast('✅ 连通成功！耗时 ' + d.ms + 'ms，响应: ' + (d.response || '').substring(0, 30)); }
+    else { toast('❌ 测试失败: ' + (d.error || '未知错误'), 4000); }
+  } catch(e) { toast('❌ 测试失败: ' + e.message, 3000); }
+}
+
+async function deleteUpstream(id) {
+  if (!confirm('确定删除？')) return;
+  try {
+    const r = await fetch('/admin/upstream-keys/' + id, { method: 'DELETE', headers: headers() });
+    if (r.ok) { toast('已删除'); loadUpstreams(); }
+    else { const d = await r.json(); toast('删除失败: ' + (d.detail || ''), 3000); }
+  } catch(e) { toast('删除失败: ' + e.message, 3000); }
+}
+
+// ========== Key管理 ==========
+async function loadKeys() {
+  const search = document.getElementById('keySearch').value.trim().toLowerCase();
+  try {
+    const r = await fetch('/admin/customer-keys', { headers: headers() });
+    if (!r.ok) { document.getElementById('keysList').innerHTML = '<div style="color:red;">加载失败</div>'; return; }
+    customerKeyData = await r.json();
+    let filtered = customerKeyData;
+    if (search) filtered = filtered.filter(k => (k.name || '').toLowerCase().includes(search));
+    const list = document.getElementById('keysList');
+    if (!filtered.length) { list.innerHTML = '<div style="text-align:center;color:#999;padding:30px;">暂无Key</div>'; return; }
+    list.innerHTML = filtered.map(k => {
+      const badge = k.active ? '<span class="badge badge-green">启用</span>' : '<span class="badge badge-gray">禁用</span>';
+      const expBadge = k.expires_at && new Date(k.expires_at) < new Date() ? ' <span class="badge badge-orange">已过期</span>' : '';
+      const expText = k.expires_at ? ' | 到期: ' + k.expires_at.substring(0, 10) : ' | 永不过期';
+      return `<div class="key-row">
+        <div class="key-info">
+          <div style="font-weight:600;font-size:14px;">${escapeHtml(k.name || '未命名')}</div>
+          <div class="key-prefix">${escapeHtml(k.prefix || '')}</div>
+          <div class="key-meta">创建: ${(k.created_at || '').substring(0, 10)}${expText}</div>
+        </div>
+        <div class="key-actions">
+          ${badge}${expBadge}
+          <button class="btn btn-sm btn-outline" onclick="revealKey(${k.id})">明文</button>
+          <button class="btn btn-sm ${k.active ? 'btn-outline' : 'btn-success'}" onclick="toggleKey(${k.id}, ${k.active})">${k.active ? '禁用' : '启用'}</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteKey(${k.id})">删除</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+function openKeyModal() { document.getElementById('keyName').value = ''; document.getElementById('keyExpires').value = ''; document.getElementById('keyModal').classList.add('active'); }
+function closeKeyModal() { document.getElementById('keyModal').classList.remove('active'); }
+
+async function createKey() {
+  const name = document.getElementById('keyName').value.trim();
+  const expires_days = document.getElementById('keyExpires').value;
+  if (!name) { toast('客户名称不能为空'); return; }
+  const body = { name };
+  if (expires_days) body.expires_days = parseInt(expires_days);
+  try {
+    const r = await fetch('/admin/customer-keys', { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+    const d = await r.json();
+    if (r.ok) {
+      toast('创建成功');
+      closeKeyModal();
+      // Show the key
+      alert('客户Key已创建！\n\n客户名: ' + name + '\nKey: ' + d.key + '\n\n请立即复制保存，此后无法再次查看完整Key。');
+      loadKeys();
+    } else { toast('创建失败: ' + (d.detail || ''), 3000); }
+  } catch(e) { toast('创建失败: ' + e.message, 3000); }
+}
+
+async function revealKey(id) {
+  try {
+    const r = await fetch('/admin/customer-keys/' + id + '/reveal', { headers: headers() });
+    const d = await r.json();
+    if (r.ok) { prompt('客户Key明文:', d.key); }
+    else { toast('获取失败: ' + (d.detail || ''), 3000); }
+  } catch(e) { toast('获取失败: ' + e.message, 3000); }
+}
+
+async function toggleKey(id, active) {
+  try {
+    const r = await fetch('/admin/customer-keys/' + id, { method: 'PUT', headers: headers(), body: JSON.stringify({ active: !active }) });
+    if (r.ok) { toast('已' + (!active ? '启用' : '禁用')); loadKeys(); }
+    else { const d = await r.json(); toast('操作失败: ' + (d.detail || ''), 3000); }
+  } catch(e) { toast('操作失败: ' + e.message, 3000); }
+}
+
+async function deleteKey(id) {
+  if (!confirm('确定删除此Key？')) return;
+  try {
+    const r = await fetch('/admin/customer-keys/' + id, { method: 'DELETE', headers: headers() });
+    if (r.ok) { toast('已删除'); loadKeys(); }
+    else { const d = await r.json(); toast('删除失败: ' + (d.detail || ''), 3000); }
+  } catch(e) { toast('删除失败: ' + e.message, 3000); }
+}
+
+// ========== 日志 ==========
+async function loadLogs() {
+  const params = new URLSearchParams({ limit: 100 });
+  const keyName = document.getElementById('logKeyName').value.trim();
+  const model = document.getElementById('logModel').value.trim();
+  const start = document.getElementById('logStart').value;
+  const end = document.getElementById('logEnd').value;
+  if (keyName) params.set('key_name', keyName);
+  if (model) params.set('model', model);
+  if (start) params.set('start_date', start);
+  if (end) params.set('end_date', end);
+  try {
+    const r = await fetch('/admin/usage?' + params.toString(), { headers: headers() });
+    if (!r.ok) { document.getElementById('logsBody').innerHTML = '<tr><td colspan="7">加载失败</td></tr>'; return; }
+    const data = await r.json();
+    const body = document.getElementById('logsBody');
+    if (!data.length) { body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#999;">暂无日志</td></tr>'; return; }
+    body.innerHTML = data.map(l => `<tr>
+      <td>${l.id}</td>
+      <td>${escapeHtml(l.key_name || '-')}</td>
+      <td><code style="background:#f0f2f5;padding:1px 5px;border-radius:4px;font-size:11px;">${escapeHtml(l.model || '-')}</code></td>
+      <td>${l.input_tokens || 0}</td>
+      <td>${l.output_tokens || 0}</td>
+      <td>¥${(l.cost || 0).toFixed(6)}</td>
+      <td style="max-width:200px;font-size:11px;cursor:pointer;color:#333;" onclick="showLogDetail('req', this)" title="点击查看全部">${escapeHtml((l.request_content || '-').substring(0, 60))}${(l.request_content||'').length > 60 ? '...' : ''}</td>
+      <td style="max-width:250px;font-size:11px;cursor:pointer;color:#666;" onclick="showLogDetail('resp', this)" title="点击查看全部">${escapeHtml((l.response_content || '-').substring(0, 60))}${(l.response_content||'').length > 60 ? '...' : ''}</td>
+      <td style="font-size:11px;color:#888;">${(l.created_at || '').substring(0, 16).replace('T', ' ')}</td>
+    </tr>`).join('');
+    // Store full data for detail view
+    window._logData = data;
+  } catch(e) { console.error(e); }
+}
+
+// ========== 日志详情 ==========
+function showLogDetail(type, el) {
+  const row = el.closest('tr');
+  const logId = parseInt(row.cells[0].textContent);
+  const log = (window._logData || []).find(l => l.id === logId);
+  if (!log) return;
+  const content = type === 'req' ? (log.request_content || '(空)') : (log.response_content || '(空)');
+  const title = type === 'req' ? '请求内容' : '响应内容';
+  alert(title + ' (ID=' + logId + '):\n\n' + content);
+}
+
+// ========== API测试 ==========
+async function initTestTab() {
+  // Load upstreams
+  try {
+    const r = await fetch('/admin/upstream-keys', { headers: headers() });
+    upstreamData = await r.json();
+    const sel = document.getElementById('testUpstreamSelect');
+    sel.innerHTML = upstreamData.map(u => `<option value="${u.id}">${escapeHtml(u.name || '未命名')}</option>`).join('');
+    onUpstreamSelectChange();
+  } catch(e) {}
+  // Load customer keys
+  try {
+    const r = await fetch('/admin/customer-keys', { headers: headers() });
+    customerKeyData = await r.json();
+    const sel = document.getElementById('testCustomerKeySelect');
+    sel.innerHTML = customerKeyData.map(k => `<option value="${k.id}">${escapeHtml(k.name || 'Key#' + k.id)}</option>`).join('');
+  } catch(e) {}
+  // Populate all models for customer test
+  populateAllModels();
+}
+
+function onUpstreamSelectChange() {
+  const id = parseInt(document.getElementById('testUpstreamSelect').value);
+  const u = upstreamData.find(x => x.id === id);
+  const sel = document.getElementById('testUpstreamModel');
+  if (u && u.models && u.models.trim()) {
+    const models = u.models.split(',').map(m => m.trim()).filter(Boolean);
+    sel.innerHTML = models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+  } else {
+    sel.innerHTML = '<option value="">（该上游未绑定模型）</option>';
+  }
+}
+
+function populateAllModels() {
+  const allModels = new Set();
+  upstreamData.forEach(u => {
+    if (u.models) u.models.split(',').map(m => m.trim()).filter(Boolean).forEach(m => allModels.add(m));
+  });
+  const sel = document.getElementById('testCustomerModel');
+  sel.innerHTML = [...allModels].map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+}
+
+async function runUpstreamTest() {
+  const id = document.getElementById('testUpstreamSelect').value;
+  const model = document.getElementById('testUpstreamModel').value;
+  const prompt = document.getElementById('testUpstreamPrompt').value.trim() || 'Hi';
+  if (!id) { toast('请选择上游'); return; }
+  if (!model) { toast('请选择模型'); return; }
+  const el = document.getElementById('upstreamTestResult');
+  const content = document.getElementById('upstreamTestContent');
+  el.style.display = '';
+  content.textContent = '正在测试...';
+  document.getElementById('btnTestUpstream').disabled = true;
+  try {
+    const r = await fetch('/admin/upstream-keys/' + id + '/test', {
+      method: 'POST', headers: headers(), body: JSON.stringify({ model, prompt })
+    });
+    const d = await r.json();
+    if (d.success) {
+      content.textContent = '✅ 测试成功\n耗时: ' + d.ms + 'ms\n模型: ' + model + '\n\n--- 响应内容 ---\n' + (d.response || '(空)');
+    } else {
+      content.textContent = '❌ 测试失败\n耗时: ' + (d.ms || '-') + 'ms\n模型: ' + model + '\n\n--- 错误信息 ---\n' + (d.error || JSON.stringify(d, null, 2));
+    }
+  } catch(e) {
+    content.textContent = '❌ 请求异常\n' + e.message;
+  }
+  document.getElementById('btnTestUpstream').disabled = false;
+}
+
+async function runCustomerTest() {
+  const keyId = document.getElementById('testCustomerKeySelect').value;
+  const model = document.getElementById('testCustomerModel').value;
+  const prompt = document.getElementById('testCustomerPrompt').value.trim() || 'Hi';
+  if (!keyId) { toast('请选择客户Key'); return; }
+  if (!model) { toast('请选择模型'); return; }
+  const el = document.getElementById('customerTestResult');
+  const content = document.getElementById('customerTestContent');
+  el.style.display = '';
+  content.textContent = '正在测试...';
+  document.getElementById('btnTestCustomer').disabled = true;
+  try {
+    const r = await fetch('/admin/customer-keys/' + keyId + '/test', {
+      method: 'POST', headers: headers(), body: JSON.stringify({ model, prompt })
+    });
+    const d = await r.json();
+    if (d.success) {
+      content.textContent = '✅ 测试成功\n耗时: ' + d.ms + 'ms\n模型: ' + (d.model || model) + '\n\n--- 响应内容 ---\n' + (d.response || '(空)');
+    } else {
+      content.textContent = '❌ 测试失败\n耗时: ' + (d.ms || '-') + 'ms\n模型: ' + (d.model || model) + '\n\n--- 错误信息 ---\n' + (d.error || JSON.stringify(d, null, 2));
+    }
+  } catch(e) {
+    content.textContent = '❌ 请求异常\n' + e.message;
+  }
+  document.getElementById('btnTestCustomer').disabled = false;
+}
+
+// ========== 初始化 ==========
+(function() {
+  const token = getToken();
+  if (token) {
+    fetch('/auth/me', { headers: headers() }).then(r => {
+      if (r.ok) return r.json();
+      throw new Error('invalid');
+    }).then(d => {
+      document.getElementById('currentUser').textContent = d.email || 'Admin';
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('mainContent').classList.remove('hidden');
+      restoreTab();
+      loadPage();
+    }).catch(() => { localStorage.removeItem('token'); });
+  }
+})();
+</script>
+</body>
+</html>
